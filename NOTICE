@@ -1,0 +1,37 @@
+Xena.Schematron
+Copyright 2026 Jakub Vrbata
+
+Xena.Schematron and Xena.Schematron.Peppol are licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Xena.Schematron.Peppol embeds the following validation artefacts, unchanged, in Xena.Schematron.Peppol.dll.
+They keep their own terms, stated below; the Apache License of this project does not apply to them.
+
+1. EN 16931 validation artefacts of CEN/TC 434 (folder Rules/en16931 and the file
+   Rules/billing/3.1.0/CEN-EN16931-UBL.sch)
+   Source: https://github.com/ConnectingEurope/eInvoicing-EN16931
+     1.3.16: tag validation-1.3.16, commit b6c9e06a59812fb1a83585da40923b3678a649ad
+     1.3.17: tag validation-1.3.17, commit 6e35e0ab8b09eb183f7d84b282e24ef95f9f5715
+   Rules/billing/3.1.0/CEN-EN16931-UBL.sch is OpenPeppol's copy of the EN 16931 UBL rules, based on 1.3.17, that it
+   distributes with Billing 3.1.0: https://github.com/OpenPEPPOL/peppol-bis-invoice-3, tag 3.1.0.
+   Licensed under the European Union Public Licence (EUPL) version 1.2; the licence is in
+   Xena.Schematron.Peppol/LICENSE-EUPL-1.2.txt and in the package. Its source code is the repository above.
+
+2. Peppol BIS validation artefacts of OpenPeppol AISBL (folders Rules/billing, Rules/self-billing,
+   Rules/post-award, Rules/logistics, Rules/pre-award)
+   Sources:
+     Billing 3.0 and the envelope, 3.0.22: https://docs.peppol.eu/poacc/billing/3.0/ and
+       https://github.com/OpenPEPPOL/peppol-bis-invoice-3, tag 3.0.22
+     Billing 3.0 and the envelope, 3.1.0: https://github.com/OpenPEPPOL/peppol-bis-invoice-3,
+       tag 3.1.0, commit 35f81dfd97a01043af84e4c546686fd6ff824877
+     Self-Billing 3.0.2: https://docs.peppol.eu/poacc/self-billing/3.0/
+     Self-Billing 3.1.0: https://github.com/OpenPEPPOL/peppol-bis-invoice-3,
+       commit b47dcf8c3c70aadfff1743bc0874c9d8fe21098b
+     Post-award 3.0.17: https://docs.peppol.eu/poacc/upgrade-3/
+     Logistics 1.3.1: https://docs.peppol.eu/logistics/
+     Pre-award, December 2026 release: https://docs.peppol.eu/pracc/
+   The Schematron files do not state a licence. OpenPeppol publishes them openly for the validation of
+   Peppol documents; they are bundled unchanged, as other open source Peppol validators bundle them, and
+   their copyright stays with OpenPeppol AISBL. Peppol is a trademark of OpenPeppol AISBL.
+
+The tests of Xena.Schematron.Tests download the official unit tests and examples of these repositories
+and of docs.peppol.eu when they run; they are not part of this repository or of the packages.
