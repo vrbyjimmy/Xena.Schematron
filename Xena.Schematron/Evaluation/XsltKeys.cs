@@ -16,7 +16,7 @@ namespace Xena.Schematron.Evaluation;
 internal sealed class XsltKeys
 {
     private readonly Dictionary<XdmQName, List<(XsltPattern Match, CompiledXPath Use)>> keys = [];
-    private readonly ConditionalWeakTable<IXdmNode, Dictionary<XdmQName, Dictionary<string, List<IXdmNode>>>> indexes = new();
+    private readonly ConditionalWeakTable<IXdmNode, Dictionary<XdmQName, Dictionary<string, List<(int Order, IXdmNode Node)>>>> indexes = new();
 
     /// <summary>Adds a compiled key (the definitions of one name are merged, as in XSLT).</summary>
     public void Add(XdmQName name, XsltPattern match, CompiledXPath use)
@@ -66,34 +66,45 @@ internal sealed class XsltKeys
         }
 
         var index = this.IndexOf(root, name, definitions, context);
-        var found = new HashSet<IXdmNode>(ReferenceEqualityComparer.Instance);
+        var found = new SortedDictionary<int, IXdmNode>();
         foreach (var value in Atomizer.Atomize(arguments[1]))
         {
             if (index.TryGetValue(Atomizer.GetStringValue(value), out var nodes))
             {
-                found.UnionWith(nodes);
+                foreach (var (order, node) in nodes)
+                {
+                    found.TryAdd(order, node);
+                }
             }
         }
 
-        if (found.Count == 0)
+        // in document order (the order of the index), below the top node only (when it is not the root)
+        var result = new List<IXdmItem>(found.Count);
+        foreach (var node in found.Values)
         {
-            return XdmSequence.Empty;
-        }
-
-        // in document order, below the top node only (when it is not the root)
-        var result = new List<IXdmItem>();
-        top.ForEachDescendantOrSelf(true, node =>
-        {
-            if (found.Contains(node))
+            if (ReferenceEquals(top, root) || IsAncestorOrSelf(top, node))
             {
                 result.Add(node);
             }
-        });
+        }
 
         return XdmSequence.Of(result);
     }
 
-    private Dictionary<string, List<IXdmNode>> IndexOf(IXdmNode root, XdmQName name, List<(XsltPattern Match, CompiledXPath Use)> definitions, DynamicContext context)
+    private static bool IsAncestorOrSelf(IXdmNode ancestor, IXdmNode node)
+    {
+        for (IXdmNode? current = node; current is not null; current = current.Parent)
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private Dictionary<string, List<(int Order, IXdmNode Node)>> IndexOf(IXdmNode root, XdmQName name, List<(XsltPattern Match, CompiledXPath Use)> definitions, DynamicContext context)
     {
         var byKey = this.indexes.GetValue(root, _ => []);
         lock (byKey)
@@ -103,11 +114,13 @@ internal sealed class XsltKeys
                 return index;
             }
 
-            index = new Dictionary<string, List<IXdmNode>>(StringComparer.Ordinal);
+            index = new Dictionary<string, List<(int Order, IXdmNode Node)>>(StringComparer.Ordinal);
             var clean = context.WithoutFocusAndVariables();
+            var order = 0;
 
             root.ForEachDescendantOrSelf(true, node =>
             {
+                order++;
                 foreach (var (match, use) in definitions)
                 {
                     if (!match.CanMatch(node) || !match.Matches(node, clean))
@@ -118,7 +131,7 @@ internal sealed class XsltKeys
                     foreach (var value in Atomizer.Atomize(use.Evaluate(clean.WithFocusAndCurrentItem(node))))
                     {
                         var key = Atomizer.GetStringValue(value);
-                        (index.TryGetValue(key, out var nodes) ? nodes : index[key] = []).Add(node);
+                        (index.TryGetValue(key, out var nodes) ? nodes : index[key] = []).Add((order, node));
                     }
                 }
             });

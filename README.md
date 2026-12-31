@@ -4,7 +4,7 @@
 
 **ISO Schematron validation for .NET, with every public Peppol BIS 3 rule set built in.**
 
-Xena.Schematron runs ISO Schematron schemas (query binding `xslt2`, `xslt3`, `xpath2`, `xpath3`, `xpath31`) directly on [Xena.XPath](https://github.com/vrbyjimmy/Xena.XPath), a native XPath 3.1 engine. There is no XSLT compilation step and no Java: a schema is loaded once and validates any number of documents, from several threads at once.
+Xena.Schematron runs ISO Schematron schemas (query binding `xslt2`, `xslt3`, `xpath2`, `xpath3`, `xpath31`) directly on [Xena.XPath](https://github.com/vrbyjimmy/Xena.XPath), a native XPath 3.1 engine. There is no XSLT compilation step: a schema is loaded once and validates any number of documents, from several threads at once.
 
 The companion package **Xena.Schematron.Peppol** bundles the official validation artefacts of OpenPeppol and of CEN/TC 434 (EN 16931), picks the right rule set for a document and validates it, including the Peppol business message envelope.
 

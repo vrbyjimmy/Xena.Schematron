@@ -102,10 +102,14 @@ public static class PeppolRules
         ArgumentNullException.ThrowIfNull(customizationId);
         var id = customizationId.Trim();
 
-        var candidates = All.Where(r => r.Area != PeppolArea.EN16931 && r.CustomizationIds.Contains(id)).ToList();
+        // every Peppol BIS rule set is of UBL: a CII document gets the EN 16931 rules only
+        var peppol = string.Equals(syntax, "CII", StringComparison.OrdinalIgnoreCase)
+            ? []
+            : All.Where(r => r.Area != PeppolArea.EN16931).ToList();
+        var candidates = peppol.Where(r => r.CustomizationIds.Contains(id)).ToList();
         if (candidates.Count == 0)
         {
-            candidates = All.Where(r => r.Area != PeppolArea.EN16931 && r.CustomizationIds.Any(c => id.StartsWith(c, StringComparison.Ordinal))).ToList();
+            candidates = peppol.Where(r => r.CustomizationIds.Any(c => id.StartsWith(c, StringComparison.Ordinal))).ToList();
         }
 
         if (candidates.Count == 0 && id.StartsWith(Cen, StringComparison.Ordinal))
@@ -150,8 +154,8 @@ public static class PeppolRules
 
         var found = Find(customization.Value, "UBL", on);
 
-        // the EN 16931 rules are for invoices and credit notes only
-        if (found is { Area: PeppolArea.EN16931 } && root.Name != UblInvoice + "Invoice" && root.Name != UblCreditNote + "CreditNote")
+        // the EN 16931, Billing and Self-Billing rules are for invoices and credit notes only
+        if (found is { Area: PeppolArea.EN16931 or PeppolArea.Billing or PeppolArea.SelfBilling } && root.Name != UblInvoice + "Invoice" && root.Name != UblCreditNote + "CreditNote")
         {
             return null;
         }

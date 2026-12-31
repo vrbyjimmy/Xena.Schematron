@@ -6,7 +6,7 @@ namespace Xena.Schematron.Tests.Official;
 /// <summary>
 /// The official sources the acceptance tests run: repositories of the rule publishers at fixed commits (their unit tests and
 /// examples) and example packages of docs.peppol.eu. Each is downloaded once into the local cache folder
-/// (<c>XENA_SCHEMATRON_SOURCES</c> names another folder).
+/// (<c>XENA_SCHEMATRON_SOURCES</c> names another folder; else <c>QT3_CACHE</c>, the cache folder of the build, holds it).
 /// </summary>
 internal static class OfficialSources
 {
@@ -36,6 +36,8 @@ internal static class OfficialSources
     /// <summary>The folder of the cache.</summary>
     public static string CacheFolder => Environment.GetEnvironmentVariable("XENA_SCHEMATRON_SOURCES") is { Length: > 0 } dir
         ? dir
+        : Environment.GetEnvironmentVariable("QT3_CACHE") is { Length: > 0 } shared
+        ? Path.Combine(shared, "xena-schematron")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "xena-schematron");
 
     /// <summary>The folder of a repository at its commit, downloaded first if need be.</summary>

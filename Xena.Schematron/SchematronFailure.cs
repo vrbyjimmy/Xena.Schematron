@@ -33,6 +33,9 @@ public sealed record SchematronFailure
     /// <summary>The line of that node in the document, 0 when the document was given without line numbers.</summary>
     public int Line { get; init; }
 
+    /// <summary>The path of the node of the rule (the <see cref="Location"/> unless a <c>subject</c> moved it).</summary>
+    internal string RuleLocation { get; init; } = string.Empty;
+
     /// <summary>The <c>context</c> of the rule.</summary>
     public required string RuleContext { get; init; }
 

@@ -8,12 +8,16 @@ public sealed class SchematronResult
 {
     private static readonly XNamespace Svrl = "http://purl.oclc.org/dsdl/svrl";
 
-    internal SchematronResult(SchematronSchema schema, string? phase, IReadOnlyList<string?> activePatterns, IReadOnlyList<SchematronFailure> failures)
+    // The failures of each active pattern, in the order of ActivePatterns.
+    private readonly IReadOnlyList<IReadOnlyList<SchematronFailure>> byPattern;
+
+    internal SchematronResult(SchematronSchema schema, string? phase, IReadOnlyList<string?> activePatterns, IReadOnlyList<IReadOnlyList<SchematronFailure>> failuresByPattern)
     {
         this.Schema = schema;
         this.Phase = phase;
         this.ActivePatterns = activePatterns;
-        this.Failures = failures;
+        this.byPattern = failuresByPattern;
+        this.Failures = failuresByPattern.SelectMany(f => f).ToList();
     }
 
     /// <summary>The schema of the validation.</summary>
@@ -64,10 +68,9 @@ public sealed class SchematronResult
             output.Add(new XElement(Svrl + "ns-prefix-in-attribute-values", new XAttribute("prefix", prefix), new XAttribute("uri", uri)));
         }
 
-        var byPattern = this.Failures.ToLookup(f => f.PatternId);
-        var written = new HashSet<string?>();
-        foreach (var pattern in this.ActivePatterns)
+        for (var index = 0; index < this.ActivePatterns.Count; index++)
         {
+            var pattern = this.ActivePatterns[index];
             var active = new XElement(Svrl + "active-pattern");
             if (pattern is not null)
             {
@@ -76,24 +79,21 @@ public sealed class SchematronResult
 
             output.Add(active);
 
-            if (!written.Add(pattern))
+            // a fired-rule for each node of a rule that has failures
+            (string Context, string? Rule, string Location)? last = null;
+            foreach (var failure in this.byPattern[index])
             {
-                continue;
-            }
-
-            string? lastContext = null;
-            foreach (var failure in byPattern[pattern])
-            {
-                if (failure.RuleContext != lastContext)
+                var fired = (failure.RuleContext, failure.RuleId, failure.RuleLocation);
+                if (last != fired)
                 {
-                    var fired = new XElement(Svrl + "fired-rule", new XAttribute("context", failure.RuleContext));
+                    var element = new XElement(Svrl + "fired-rule", new XAttribute("context", failure.RuleContext));
                     if (failure.RuleId is { } ruleId)
                     {
-                        fired.Add(new XAttribute("id", ruleId));
+                        element.Add(new XAttribute("id", ruleId));
                     }
 
-                    output.Add(fired);
-                    lastContext = failure.RuleContext;
+                    output.Add(element);
+                    last = fired;
                 }
 
                 output.Add(ToSvrl(failure));

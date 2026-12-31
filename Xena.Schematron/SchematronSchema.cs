@@ -285,7 +285,7 @@ public sealed class SchematronSchema
             this,
             phase,
             active.Select(p => p.Model.Id).ToList(),
-            failures.Where(f => f is not null).SelectMany(f => f!).ToList());
+            failures.Select(f => (IReadOnlyList<SchematronFailure>?)f ?? []).ToList());
     }
 
     private (string? Phase, IReadOnlyList<CompiledPattern> Active, IReadOnlyList<CompiledLet> Lets) ResolvePhase(string? asked)
@@ -449,6 +449,7 @@ public sealed class SchematronSchema
             }
         }
 
+        var ruleLocation = NodePath.Of(node);
         return new SchematronFailure
         {
             Kind = assertion.Model.IsReport ? SchematronFailureKind.SuccessfulReport : SchematronFailureKind.FailedAssert,
@@ -458,7 +459,8 @@ public sealed class SchematronSchema
             Severity = assertion.Severity,
             Text = assertion.Message.Render(context),
             Test = assertion.Model.Test,
-            Location = NodePath.Of(located),
+            Location = ReferenceEquals(located, node) ? ruleLocation : NodePath.Of(located),
+            RuleLocation = ruleLocation,
             Line = located.Line,
             RuleContext = rule.Model.Context,
             RuleId = rule.Model.Id,
@@ -470,6 +472,7 @@ public sealed class SchematronSchema
 
     private static SchematronFailure EvaluationError(CompiledPattern pattern, CompiledRule rule, CompiledAssertion assertion, IXdmNode node, Exception error, string text)
     {
+        var location = NodePath.Of(node);
         return new SchematronFailure
         {
             Kind = SchematronFailureKind.EvaluationError,
@@ -479,7 +482,8 @@ public sealed class SchematronSchema
             Severity = SchematronSeverity.Fatal,
             Text = text,
             Test = assertion.Model.Test,
-            Location = NodePath.Of(node),
+            Location = location,
+            RuleLocation = location,
             Line = node.Line,
             RuleContext = rule.Model.Context,
             RuleId = rule.Model.Id,

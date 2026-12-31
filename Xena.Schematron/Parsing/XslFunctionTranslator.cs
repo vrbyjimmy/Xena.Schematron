@@ -11,7 +11,10 @@ namespace Xena.Schematron.Parsing;
 /// conversion rules, as XSLT converts it;</item>
 /// <item><c>xsl:sequence</c> and <c>xsl:value-of</c> are their <c>select</c> (or content), <c>xsl:if</c> and <c>xsl:choose</c>
 /// conditionals, <c>xsl:text</c> and literal text a string, and the instructions of a sequence constructor the items of one
-/// sequence.</item>
+/// sequence; a text node they would make is an <c>xs:untypedAtomic</c> of its value, converted to the declared type as a
+/// text node is;</item>
+/// <item>the temporary tree of an <c>xsl:variable</c> with content and no <c>as</c> is its string value (an
+/// <c>xs:untypedAtomic</c>): the schematron rules use such variables as strings, and a path into one fails when evaluated.</item>
 /// </list>
 /// Any other instruction is refused with a <see cref="SchematronException"/>: a schematron that uses one fails to load rather
 /// than being evaluated wrongly.
@@ -75,7 +78,7 @@ internal static class XslFunctionTranslator
     {
         if (node is XText text)
         {
-            return StringLiteral(text.Value);
+            return TextNode(StringLiteral(text.Value));
         }
 
         var instruction = (XElement)node;
@@ -94,11 +97,11 @@ internal static class XslFunctionTranslator
             {
                 // a text node of the string values, joined by the separator (a space by default for select, nothing for content)
                 var separator = (string?)instruction.Attribute("separator") ?? (instruction.Attribute("select") is null ? string.Empty : " ");
-                return $"string-join(for $item in ({SelectOrContent(instruction, function)}) return string($item), {StringLiteral(separator)})";
+                return TextNode($"string-join(for $item in ({SelectOrContent(instruction, function)}) return string($item), {StringLiteral(separator)})");
             }
 
             case "text":
-                return StringLiteral(instruction.Value);
+                return TextNode(StringLiteral(instruction.Value));
 
             case "if":
                 return $"(if ({Test(instruction, function)}) then ({Sequence(Instructions(instruction, function), 0, function)}) else ())";
@@ -161,6 +164,12 @@ internal static class XslFunctionTranslator
             : "let $items := (" + value + ") return xs:untypedAtomic(string-join(for $i in 1 to count($items) return "
               + "(if ($i gt 1 and not($items[$i] instance of node()) and not($items[$i - 1] instance of node())) then ' ' else '') "
               + "|| string($items[$i]), ''))";
+    }
+
+    // A text node that XSLT would make: its value is untyped, so that it converts to the type the result is declared as.
+    private static string TextNode(string value)
+    {
+        return $"xs:untypedAtomic({value})";
     }
 
     private static bool IsText(XNode node)

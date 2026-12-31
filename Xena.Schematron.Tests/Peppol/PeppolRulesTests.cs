@@ -54,7 +54,7 @@ public sealed class PeppolRulesTests
     [DataRow("urn:fdc:peppol.eu:logistics:trns:waybill:1", "logistics-t125-1.3.1")]
     [DataRow("urn:fdc:peppol.eu:prac:trns:t036:1.0", "pre-award-t036-2026.12")]
     [DataRow("urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0", "self-billing-3.0.2")]
-    [DataRow("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0", "en16931-ubl-1.3.17")]
+    [DataRow("urn:cen.eu:en16931:2017#compliant#urn:example:cius", "en16931-ubl-1.3.17")]
     [DataRow("urn:cen.eu:en16931:2017", "en16931-ubl-1.3.17")]
     public void ARuleSetIsFoundByItsCustomizationId(string customizationId, string expected)
     {
@@ -78,6 +78,31 @@ public sealed class PeppolRulesTests
             """);
 
         Assert.AreEqual("en16931-cii-1.3.17", PeppolRules.Detect(cii)!.Id);
+    }
+
+    [TestMethod]
+    public void ACiiInvoiceWithThePeppolBillingIdGetsTheCiiRules()
+    {
+        var cii = XDocument.Parse("""
+            <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+              <rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
+            </rsm:CrossIndustryInvoice>
+            """);
+
+        Assert.AreEqual("en16931-cii-1.3.17", PeppolRules.Detect(cii, new DateOnly(2026, 12, 31))!.Id);
+        Assert.IsFalse(PeppolValidator.Validate(cii, new DateOnly(2026, 12, 31)).IsValid);
+    }
+
+    [TestMethod]
+    public void AnOrderWithTheBillingIdHasNoRuleSet()
+    {
+        var order = XDocument.Parse("""
+            <Order xmlns="urn:oasis:names:specification:ubl:schema:xsd:Order-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+              <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+            </Order>
+            """);
+
+        Assert.IsNull(PeppolRules.Detect(order));
     }
 
     [TestMethod]
@@ -122,6 +147,22 @@ public sealed class PeppolRulesTests
         CollectionAssert.AreEqual(new[] { "envelope-3.1.0", "billing-3.1.0" }, result.RuleSets.Select(r => r.RuleSet.Id).ToArray());
         Assert.IsTrue(result.RuleSets[1].Failures.Any());
         Assert.IsFalse(result.IsValid);
+    }
+
+    [TestMethod]
+    public void TheDocumentOfAnEnvelopeKeepsThePrefixesDeclaredOnTheEnvelope()
+    {
+        var envelope = XDocument.Parse($"""
+            <sh:StandardBusinessDocument xmlns:sh="http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader"
+                xmlns:inv="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+              <sh:StandardBusinessDocumentHeader><sh:HeaderVersion>1.0</sh:HeaderVersion></sh:StandardBusinessDocumentHeader>
+              <inv:Invoice><cbc:CustomizationID>{BillingId}</cbc:CustomizationID></inv:Invoice>
+            </sh:StandardBusinessDocument>
+            """);
+
+        var result = PeppolValidator.Validate(envelope, new DateOnly(2027, 3, 1));
+
+        Assert.IsTrue(result.RuleSets[1].Failures.Any(f => f.Location.StartsWith("/inv:Invoice[1]", StringComparison.Ordinal)));
     }
 
     [TestMethod]

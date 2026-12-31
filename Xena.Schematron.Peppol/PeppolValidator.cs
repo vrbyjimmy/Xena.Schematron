@@ -33,7 +33,7 @@ public static class PeppolValidator
             // the document is the element after the header
             var inner = document.Root!.Elements().FirstOrDefault(e => e.Name.LocalName != "StandardBusinessDocumentHeader")
                         ?? throw new InvalidOperationException("The envelope holds no document.");
-            payload = new XDocument(new XElement(inner));
+            payload = new XDocument(Detached(inner));
         }
 
         var ruleSet = PeppolRules.Detect(payload, on)
@@ -41,5 +41,23 @@ public static class PeppolValidator
 
         results.AddRange((await ruleSet.ValidateAsync(payload, options, cancellationToken).ConfigureAwait(false)).RuleSets);
         return new PeppolValidationResult(results);
+    }
+
+    // The element as a document of its own, with the namespaces declared on its ancestors declared on it.
+    private static XElement Detached(XElement element)
+    {
+        var copy = new XElement(element);
+        foreach (var ancestor in element.Ancestors())
+        {
+            foreach (var declaration in ancestor.Attributes().Where(a => a.IsNamespaceDeclaration))
+            {
+                if (copy.Attribute(declaration.Name) is null)
+                {
+                    copy.Add(new XAttribute(declaration.Name, declaration.Value));
+                }
+            }
+        }
+
+        return copy;
     }
 }

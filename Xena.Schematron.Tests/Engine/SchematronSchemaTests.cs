@@ -332,6 +332,60 @@ public sealed class SchematronSchemaTests
     }
 
     [TestMethod]
+    public void SvrlKeepsThePatternsWithoutIdApart()
+    {
+        var schema = Sch.Of("""
+            <pattern><rule context="line"><report id="a" test="@id = '1'"/></rule></pattern>
+            <pattern><rule context="line"><report id="b" test="@id = '1'"/></rule></pattern>
+            """);
+
+        var svrl = schema.Validate(Order).ToSvrl();
+        var names = svrl.Root!.Elements().Select(e => e.Name.LocalName + (string?)e.Attribute("id")).ToArray();
+
+        CollectionAssert.AreEqual(new[] { "active-pattern", "fired-rule", "successful-reporta", "active-pattern", "fired-rule", "successful-reportb" }, names);
+    }
+
+    [TestMethod]
+    public void SvrlHasAFiredRuleForEachNode()
+    {
+        var schema = Sch.Of("""<pattern><rule context="line"><report id="r" test="true()"/></rule></pattern>""");
+
+        var svrl = schema.Validate(Order).ToSvrl();
+
+        Assert.AreEqual(3, svrl.Root!.Elements().Count(e => e.Name.LocalName == "fired-rule"));
+    }
+
+    [TestMethod]
+    [DataRow("xs:boolean", "true()", "true")]
+    [DataRow("xs:integer", "3", "3")]
+    [DataRow("xs:decimal", "'2.5'", "2.5")]
+    public void TextOfAFunctionIsConvertedToItsType(string type, string select, string expected)
+    {
+        var schema = Sch.Of($"""
+            <ns prefix="u" uri="utils"/>
+            <xsl:function name="u:f" as="{type}"><xsl:value-of select="{select}"/></xsl:function>
+            <xsl:function name="u:g" as="{type}"><xsl:variable name="v" as="{type}"><xsl:value-of select="{select}"/></xsl:variable><xsl:sequence select="$v"/></xsl:function>
+            <pattern><rule context="order"><report id="r" test="true()"><value-of select="u:f()"/> and <value-of select="u:g()"/></report></rule></pattern>
+            """);
+
+        var failure = schema.Validate(Order).Failures.Single();
+
+        Assert.AreEqual(SchematronFailureKind.SuccessfulReport, failure.Kind);
+        Assert.AreEqual($"{expected} and {expected}", failure.Text);
+    }
+
+    [TestMethod]
+    public void KeyGivesTheNodesOfSeveralValuesOnceInDocumentOrder()
+    {
+        var schema = Sch.Of("""
+            <xsl:key name="lines" match="line" use="@id, qty"/>
+            <pattern><rule context="order"><report id="r" test="true()"><value-of select="key('lines', ('2', '5', '1', '2'))/qty"/></report></rule></pattern>
+            """);
+
+        Assert.AreEqual("2 -1 5", schema.Validate(Order).Failures.Single().Text);
+    }
+
+    [TestMethod]
     public void TheOrderOfTheFailuresDoesNotDependOnTheThreads()
     {
         var body = string.Concat(Enumerable.Range(1, 12).Select(i => $"""<pattern id="p{i}"><rule context="line"><report id="r{i}" test="true()"/></rule></pattern>"""));
