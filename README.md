@@ -1,4 +1,4 @@
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://www.apache.org/licenses/LICENSE-2.0) [![NuGet: v1.0](https://img.shields.io/badge/nuget-v1.0-brightgreen)](https://www.nuget.org/packages/Xena.Schematron)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://www.apache.org/licenses/LICENSE-2.0) [![NuGet: Xena.Schematron](https://img.shields.io/nuget/v/Xena.Schematron?label=Xena.Schematron)](https://www.nuget.org/packages/Xena.Schematron) [![NuGet: Xena.Schematron.Peppol](https://img.shields.io/nuget/v/Xena.Schematron.Peppol?label=Xena.Schematron.Peppol)](https://www.nuget.org/packages/Xena.Schematron.Peppol)
 
 # Xena.Schematron
 
