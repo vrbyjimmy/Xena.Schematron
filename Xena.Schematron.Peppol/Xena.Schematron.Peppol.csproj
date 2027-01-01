@@ -9,7 +9,7 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
     <Authors>Jakub Vrbata</Authors>
-    <Copyright>Copyright 2026 Jakub Vrbata. The bundled rules: CEN EN 16931 (EUPL 1.2) and OpenPeppol AISBL.</Copyright>
+    <Copyright>Copyright 2026-2027 Jakub Vrbata. The bundled rules: CEN EN 16931 (EUPL 1.2) and OpenPeppol AISBL.</Copyright>
     <Description>Every public Peppol BIS 3 validation, ready to run on Xena.Schematron: Billing and Self-Billing (with the CEN EN 16931 rules for UBL and CII), the Business Message Envelope, the post-award transactions (ordering, despatch, catalogue, invoice response, message level response...), Peppol Logistics and pre-award eProcurement. The official schematron files are embedded unchanged; the right rule set is found from the CustomizationID of the document and its date. Licences: the code Apache-2.0, the EN 16931 rules EUPL-1.2; the OpenPeppol rules state no licence and are bundled unchanged (see NOTICE).</Description>
     <PackageTags>peppol;peppol-bis;bis3;en16931;e-invoicing;einvoice;ubl;cii;schematron;validation;dotnet</PackageTags>
     <PackageProjectUrl>https://github.com/vrbyjimmy/Xena.Schematron</PackageProjectUrl>
